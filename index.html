@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activation Board</title>
+  <style>
+    /* ==========================================
+       CSS Variables & Reset
+       ========================================== */
+    :root {
+      --bg-color: #F5FAFF;
+      --bubble-bg: #FFFFFF;
+      --bubble-border: #E1E8ED;
+      --text-main: #2D3748;
+      --text-muted: #718096;
+      --primary-color: #4A90E2;
+      --primary-hover: #357ABD;
+      --danger-color: #E53E3E;
+      --danger-hover: #C53030;
+      --accent-shadow: rgba(64, 112, 179, 0.08);
+      --font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 3rem;
+      overflow-x: hidden;
+      opacity: 0;
+      animation: fadeIn 0.8s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================
+       Header
+       ========================================== */
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      color: #1A202C;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle-badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      background-color: #EBF8FF;
+      color: #2B6CB0;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    /* ==========================================
+       Main Container & Thought Bubble
+       ========================================== */
+    .activation-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Cloud Bubble Wrapper */
+    .cloud-wrapper {
+      width: 85%;
+      position: relative;
+      background: var(--bubble-bg);
+      border: 2px solid var(--bubble-border);
+      border-radius: 50px;
+      padding: 2.5rem 2rem 2rem;
+      box-shadow: 
+        0 15px 35px var(--accent-shadow),
+        0 5px 15px rgba(0, 0, 0, 0.03);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      z-index: 2;
+    }
+
+    .cloud-wrapper:hover {
+      transform: translateY(-3px);
+      box-shadow: 
+        0 20px 40px rgba(64, 112, 179, 0.12),
+        0 8px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Organic Cloud Bump Overlays */
+    .cloud-wrapper::before,
+    .cloud-wrapper::after {
+      content: '';
+      position: absolute;
+      background: var(--bubble-bg);
+      border: 2px solid var(--bubble-border);
+      border-radius: 50%;
+      z-index: -1;
+    }
+
+    .cloud-wrapper::before {
+      width: 140px;
+      height: 140px;
+      top: -50px;
+      left: 10%;
+      border-bottom: none;
+      border-right: none;
+    }
+
+    .cloud-wrapper::after {
+      width: 170px;
+      height: 170px;
+      top: -65px;
+      right: 12%;
+      border-bottom: none;
+      border-left: none;
+    }
+
+    /* Masking white circles inside to hide internal overlapping borders */
+    .cloud-mask-1, .cloud-mask-2 {
+      position: absolute;
+      background: var(--bubble-bg);
+      border-radius: 50%;
+      z-index: 0;
+    }
+
+    .cloud-mask-1 {
+      width: 138px;
+      height: 138px;
+      top: -48px;
+      left: 10%;
+    }
+
+    .cloud-mask-2 {
+      width: 168px;
+      height: 168px;
+      top: -63px;
+      right: 12%;
+    }
+
+    /* Subtitle inside Cloud */
+    .bubble-subtitle {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 1.25rem;
+      padding: 0 1rem;
+      line-height: 1.4;
+    }
+
+    /* ==========================================
+       Writing Canvas
+       ========================================== */
+    .writing-area-container {
+      position: relative;
+      z-index: 3;
+      width: 92%;
+      margin: 0 auto;
+      background: #FAFCFF;
+      border-radius: 16px;
+      border: 1px solid #E2E8F0;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .writing-area-container:focus-within {
+      border-color: #BEE3F8;
+      box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.15);
+      background: #FFFFFF;
+    }
+
+    .editor {
+      min-height: 450px;
+      padding: 1.5rem;
+      font-size: 1.125rem; /* 18px */
+      line-height: 1.7;
+      color: var(--text-main);
+      outline: none;
+      overflow-y: auto;
+      word-break: break-word;
+      border-radius: 16px;
+    }
+
+    /* Custom Placeholder for ContentEditable */
+    .editor:empty::before {
+      content: attr(data-placeholder);
+      color: var(--text-muted);
+      pointer-events: none;
+      display: block;
+      font-style: italic;
+    }
+
+    /* Toolbar / Info Footer inside Editor */
+    .editor-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid #EDF2F7;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: #FFFFFF;
+      border-bottom-left-radius: 16px;
+      border-bottom-right-radius: 16px;
+    }
+
+    /* ==========================================
+       Connecting Thought Trail (Bubbles)
+       ========================================== */
+    .thought-trail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin: 15px 0 10px;
+      z-index: 1;
+    }
+
+    .trail-dot {
+      background: var(--bubble-bg);
+      border: 2px solid var(--bubble-border);
+      border-radius: 50%;
+      box-shadow: 0 4px 10px var(--accent-shadow);
+      transition: transform 0.3s ease;
+    }
+
+    .dot-top {
+      width: 42px;
+      height: 42px;
+    }
+
+    .dot-mid {
+      width: 28px;
+      height: 28px;
+    }
+
+    .dot-bot {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Hover effect linking person to bubble */
+    .activation-container:hover .trail-dot {
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================
+       Person Illustration (SVG)
+       ========================================== */
+    .person-illustration {
+      width: 220px;
+      height: 180px;
+      z-index: 1;
+      margin-bottom: 1rem;
+    }
+
+    /* ==========================================
+       Actions & Controls
+       ========================================== */
+    .actions-bar {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      z-index: 3;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      outline: none;
+    }
+
+    .btn:focus-visible {
+      ring: 2px solid var(--primary-color);
+      ring-offset: 2px;
+    }
+
+    .btn-secondary {
+      background-color: #EDF2F7;
+      color: #4A5568;
+    }
+
+    .btn-secondary:hover {
+      background-color: #E2E8F0;
+      color: #1A202C;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary:active {
+      transform: translateY(0);
+    }
+
+    /* ==========================================
+       Responsive Rules
+       ========================================== */
+    @media (max-width: 768px) {
+      .cloud-wrapper {
+        width: 95%;
+        padding: 2rem 1rem 1.5rem;
+        border-radius: 36px;
+      }
+
+      .cloud-wrapper::before {
+        width: 100px;
+        height: 100px;
+        top: -35px;
+        left: 8%;
+      }
+
+      .cloud-wrapper::after {
+        width: 120px;
+        height: 120px;
+        top: -45px;
+        right: 8%;
+      }
+
+      .cloud-mask-1 {
+        width: 98px;
+        height: 98px;
+        top: -33px;
+        left: 8%;
+      }
+
+      .cloud-mask-2 {
+        width: 118px;
+        height: 118px;
+        top: -43px;
+        right: 8%;
+      }
+
+      .editor {
+        min-height: 380px;
+        font-size: 1rem;
+      }
+
+      .person-illustration {
+        width: 180px;
+        height: 150px;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 1.5rem 0.5rem;
+      }
+
+      .writing-area-container {
+        width: 100%;
+      }
+
+      .bubble-subtitle {
+        font-size: 1rem;
+      }
+
+      .editor {
+        min-height: 320px;
+        padding: 1rem;
+      }
+
+      .person-illustration {
+        width: 150px;
+        height: 130px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>Activation Board</h1>
+    <span class="subtitle-badge">Interactive Thinking Space</span>
+  </header>
+
+  <!-- Main Activation App Container -->
+  <main class="activation-container" role="main">
+
+    <!-- Large Thought Cloud -->
+    <section class="cloud-wrapper" aria-label="Student Thinking Bubble">
+      <!-- Masks to bridge overlapping border lines seamlessly -->
+      <div class="cloud-mask-1" aria-hidden="true"></div>
+      <div class="cloud-mask-2" aria-hidden="true"></div>
+
+      <h2 class="bubble-subtitle">
+        Write your thoughts, prior experience and prior knowledge
+      </h2>
+
+      <!-- Writing Area -->
+      <div class="writing-area-container">
+        <div 
+          id="editor" 
+          class="editor" 
+          contenteditable="true" 
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Write your thoughts, prior experience and prior knowledge here"
+          data-placeholder="Start typing here..."
+          tabindex="0"
+        ></div>
+
+        <div class="editor-footer">
+          <span id="saveStatus">Auto-saved</span>
+          <span id="charCount">0 characters | 0 words</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thought Bubble Trail -->
+    <div class="thought-trail" aria-hidden="true">
+      <div class="trail-dot dot-top"></div>
+      <div class="trail-dot dot-mid"></div>
+      <div class="trail-dot dot-bot"></div>
+    </div>
+
+    <!-- Person Vector Illustration -->
+    <svg class="person-illustration" viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of a person thinking">
+      <!-- Torso / Shoulders -->
+      <path d="M35 150 C35 115, 60 100, 100 100 C140 100, 165 115, 165 150 Z" fill="#4A5568"/>
+      <!-- Shirt Collar -->
+      <path d="M85 100 L100 118 L115 100 Z" fill="#E2E8F0"/>
+      <!-- Neck -->
+      <rect x="88" y="80" width="24" height="25" rx="4" fill="#F6AD55"/>
+      <!-- Head Base -->
+      <ellipse cx="100" cy="65" rx="32" ry="36" fill="#F6AD55"/>
+      <!-- Hair -->
+      <path d="M68 60 C68 35, 80 25, 100 25 C120 25, 132 35, 132 60 C125 50, 115 45, 100 45 C85 45, 75 50, 68 60 Z" fill="#2D3748"/>
+      <!-- Eyes (Thoughtful expression looking up) -->
+      <circle cx="88" cy="62" r="3" fill="#2D3748"/>
+      <circle cx="112" cy="62" r="3" fill="#2D3748"/>
+      <!-- Eyebrows (Slightly raised) -->
+      <path d="M83 54 Q88 51 93 54" stroke="#2D3748" stroke-width="2" stroke-linecap="round"/>
+      <path d="M107 54 Q112 51 117 54" stroke="#2D3748" stroke-width="2" stroke-linecap="round"/>
+      <!-- Gentle Smile -->
+      <path d="M93 78 Q100 83 107 78" stroke="#2D3748" stroke-width="2" stroke-linecap="round" fill="none"/>
+    </svg>
+
+    <!-- Action Buttons -->
+    <div class="actions-bar">
+      <button id="clearBtn" class="btn btn-secondary" aria-label="Clear all typed text">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        Clear Board
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Application Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const editor = document.getElementById('editor');
+      const clearBtn = document.getElementById('clearBtn');
+      const charCountDisplay = document.getElementById('charCount');
+      const saveStatusDisplay = document.getElementById('saveStatus');
+
+      const STORAGE_KEY = 'activation_board_content';
+
+      // Load saved draft from localStorage if available
+      const loadSavedContent = () => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          editor.innerHTML = saved;
+          updateMetrics();
+        }
+      };
+
+      // Save content to localStorage
+      const saveContent = () => {
+        localStorage.setItem(STORAGE_KEY, editor.innerHTML);
+        saveStatusDisplay.textContent = 'Auto-saved';
+      };
+
+      // Update character and word statistics
+      const updateMetrics = () => {
+        const text = editor.innerText.trim();
+        const charCount = text ? text.length : 0;
+        const wordCount = text ? text.split(/\s+/).filter(Boolean).length : 0;
+
+        charCountDisplay.textContent = `${charCount} characters | ${wordCount} words`;
+      };
+
+      // Handle Editor Input Events
+      editor.addEventListener('input', () => {
+        saveStatusDisplay.textContent = 'Saving...';
+        updateMetrics();
+        debounce(saveContent, 500)();
+      });
+
+      // Clear Board functionality
+      clearBtn.addEventListener('click', () => {
+        if (editor.innerText.trim().length > 0) {
+          editor.innerHTML = '';
+          localStorage.removeItem(STORAGE_KEY);
+          updateMetrics();
+          saveStatusDisplay.textContent = 'Cleared';
+        }
+        editor.focus();
+      });
+
+      // Debounce utility to optimize auto-save
+      let timeoutId;
+      function debounce(func, delay) {
+        return function (...args) {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => func.apply(this, args), delay);
+        };
+      }
+
+      // Initial focus & load
+      loadSavedContent();
+    });
+  </script>
+</body>
+</html>
